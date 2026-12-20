@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeMarkdown } from "../readability/analyze";
+import { EN } from "../i18n";
 import {
 	formatCalloutReport,
 	formatNoticeText,
@@ -104,5 +105,24 @@ describe("formatReadingTime", () => {
 	it("rounds to minutes with a <1 floor", () => {
 		expect(formatReadingTime(0.3)).toBe("<1 min");
 		expect(formatReadingTime(2.4)).toBe("~2 min");
+	});
+});
+
+describe("CJK status bar (BC_E5_S2)", () => {
+	it("shows the CJK marker instead of a LIX value for CJK text", () => {
+		const report = analyzeMarkdown(
+			"这是一段中文文本。读者可以轻松理解。每句话都很短。文本很流畅。大家都喜欢。",
+			{ language: "auto", minWords: 10, wordsPerMinute: 225, targetMaxLix: 45 },
+		);
+		expect(report.cjk).toBe(true);
+		const text = formatStatusBarText(
+			report,
+			null,
+			{ lix: true, band: true, target: true, words: true, readingTime: false },
+			null,
+			EN,
+		);
+		expect(text).toContain(EN.cjkStatus);
+		expect(text).not.toContain("LIX " + "–");
 	});
 });

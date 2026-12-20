@@ -18,6 +18,9 @@ export const EN: Strings = {
 	panelEmpty: "No active note. Open a Markdown note to see its readability.",
 	tooShortForScore: (minWords, found) =>
 		`Add more text for a stable score (min ${minWords} words; found ${found}).`,
+	cjkNotMeaningful:
+		"CJK text: LIX assumes space-separated words and is not meaningful here — no score shown.",
+	cjkStatus: "LIX n/a (CJK)",
 	scoreLabelLix: "LIX",
 	onTarget: (maxLix) => `✓ on target (max ${maxLix})`,
 	aboveTarget: (maxLix) => `▲ above target (max ${maxLix})`,

@@ -11,7 +11,7 @@ import { LANGUAGE_BY_CODE, LanguageCode } from "../readability/language";
 
 function formula(code: LanguageCode) {
 	const definition = LANGUAGE_BY_CODE.get(code);
-	if (definition === undefined) throw new Error(`missing language ${code}`);
+	if (definition?.flesch === undefined) throw new Error(`no Flesch variant for ${code}`);
 	return definition.flesch;
 }
 

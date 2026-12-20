@@ -11,10 +11,21 @@
 import { DetectedLanguage, LanguageCode } from "../readability/language";
 import { EN } from "./en";
 import { NL } from "./nl";
+import { DE } from "./de";
+import { ES } from "./es";
+import { FR } from "./fr";
+import { PT } from "./pt";
+import { IT } from "./it";
 import { Strings } from "./types";
 
 export type { Strings, TargetSourceKind } from "./types";
 export { EN } from "./en";
+export { NL } from "./nl";
+export { DE } from "./de";
+export { ES } from "./es";
+export { FR } from "./fr";
+export { PT } from "./pt";
+export { IT } from "./it";
 
 /**
  * The user's choice: follow the note, follow Obsidian's own interface
@@ -25,6 +36,11 @@ export type PanelLanguage = "auto" | "obsidian" | LanguageCode;
 const CATALOGUE: Partial<Record<LanguageCode, Strings>> = {
 	en: EN,
 	nl: NL,
+	de: DE,
+	es: ES,
+	fr: FR,
+	pt: PT,
+	it: IT,
 };
 
 /** Translated languages, in registry order — drives the settings dropdown. */

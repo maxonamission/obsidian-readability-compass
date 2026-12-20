@@ -118,7 +118,9 @@ export class ReadabilityPanelView extends ItemView {
 		if (report.lix === null) {
 			card.createDiv({ text: "–", cls: "rc-score" });
 			card.createDiv({
-				text: t.tooShortForScore(report.minWords, report.words),
+				text: report.cjk
+					? t.cjkNotMeaningful
+					: t.tooShortForScore(report.minWords, report.words),
 				cls: "rc-hint",
 			});
 		} else {

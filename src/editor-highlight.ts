@@ -22,6 +22,9 @@ import {
 	longSentenceThreshold,
 	longWordRanges,
 } from "./readability/highlight";
+import { stripMarkdown } from "./readability/strip-markdown";
+import { extractWords } from "./readability/words";
+import { abbreviationsFor, detectLanguage } from "./readability/language";
 import type ReadabilityCompassPlugin from "./main";
 
 const REBUILD_DEBOUNCE_MS = 180;
@@ -51,9 +54,14 @@ export function longSentenceExtension(plugin: ReadabilityCompassPlugin) {
 		const file = view.state.field(editorInfoField).file;
 		const strip = { includeTables: plugin.includeTablesFor(file) };
 		const clamp = (offset: number): number => Math.min(offset, view.state.doc.length);
+		const language =
+			plugin.settings.language === "auto"
+				? detectLanguage(extractWords(stripMarkdown(doc, strip)))
+				: plugin.settings.language;
+		const abbreviations = abbreviationsFor(language);
 		const marks = [];
 		if (plugin.settings.markLongSentences) {
-			for (const range of longSentenceRanges(doc, threshold(view), strip)) {
+			for (const range of longSentenceRanges(doc, threshold(view), strip, abbreviations)) {
 				marks.push(
 					(range.tier === "very-long" ? VERY_LONG_MARK : LONG_MARK).range(
 						range.start,

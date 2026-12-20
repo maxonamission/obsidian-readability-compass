@@ -74,8 +74,8 @@ describe("detectLanguage", () => {
 });
 
 describe("registry", () => {
-	it("defines a published Flesch variant per language", () => {
-		expect(LANGUAGES.map((l) => l.flesch.name)).toEqual([
+	it("defines a published Flesch variant where one exists (BC_E6_S1)", () => {
+		expect(LANGUAGES.filter((l) => l.flesch !== undefined).map((l) => l.flesch?.name)).toEqual([
 			"Flesch-Douma",
 			"Flesch",
 			"Flesch-Amstad",
@@ -87,6 +87,10 @@ describe("registry", () => {
 			"Ateşman",
 			"Flesch-Bendová",
 		]);
+		// Scandinavian languages have no published adaptation: LIX only.
+		for (const code of ["sv", "da", "nb"] as const) {
+			expect(LANGUAGE_BY_CODE.get(code)?.flesch).toBeUndefined();
+		}
 	});
 });
 

@@ -111,3 +111,55 @@ describe("analyzeMarkdown", () => {
 		expect(report.words).toBe(8);
 	});
 });
+
+describe("analyzeMarkdown with abbreviation-aware splitting (BC_E5_S1)", () => {
+	const TEXT =
+		"De spreker was b.v. dr. Jansen. Hij legt uit dat water kookt. " +
+		"Dat is een feit. Iedereen weet het. De demonstratie was geslaagd.";
+
+	it("counts fewer sentences for a language that knows the abbreviations", () => {
+		const dutch = analyzeMarkdown(TEXT, { ...BASE, language: "nl" });
+		const russian = analyzeMarkdown(TEXT, { ...BASE, language: "ru" });
+		// With nl the "b.v." and "dr." dots are not boundaries; ru knows neither.
+		expect(dutch.language).toBe("nl");
+		expect(russian.sentences).toBeGreaterThan(dutch.sentences);
+	});
+
+	it("uses the pinned language's abbreviation list", () => {
+		const pinned = analyzeMarkdown(TEXT, { ...BASE, language: "nl" });
+		const forcedUnknown = analyzeMarkdown(TEXT, { ...BASE, language: "en" });
+		expect(forcedUnknown.sentences).toBeGreaterThan(pinned.sentences);
+	});
+});
+
+describe("CJK detection (BC_E5_S2)", () => {
+	const CJK_TEXT =
+		"这是一段中文文本。读者可以轻松理解这些句子。 " +
+		"每句话都很短。这样的文本读起来很流畅。 " +
+		"大家都喜欢这样的文章。内容清晰明了。";
+
+	it("flags CJK text and suppresses the LIX score as not meaningful", () => {
+		const report = analyzeMarkdown(CJK_TEXT, BASE);
+		expect(report.cjk).toBe(true);
+		expect(report.lix).toBeNull();
+		expect(report.band).toBeNull();
+		expect(report.cefr).toBeNull();
+		expect(report.onTarget).toBeNull();
+		expect(report.flesch).toBeNull();
+		// Counts still stand.
+		expect(report.words).toBeGreaterThan(0);
+		expect(report.sentences).toBeGreaterThan(0);
+	});
+
+	it("still scores prose with a few CJK words below the threshold", () => {
+		const report = analyzeMarkdown(
+			"Dit is een normale tekst met een Japans woord zoals 寿司 erin. " +
+				"De rest van de zin is heel alledaags. " +
+				"Nog een gewone zin om de teller op te krikken. " +
+				"En een afsluitende zin voor de nötige lengte.",
+			BASE,
+		);
+		expect(report.cjk).toBe(false);
+		expect(report.lix).not.toBeNull();
+	});
+});

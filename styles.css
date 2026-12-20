@@ -135,13 +135,21 @@
 
 /* Inline long-sentence marking (BC_E1_S5) — subtle, theme-proof tints. */
 
+/* The modern rgb(... / alpha) notation cannot be used here. Obsidian's
+   --color-*-rgb variables are comma-separated triplets ("224, 172, 0"), so after
+   var() substitution the modern form reads rgb(224, 172, 0 / 14%) — commas and a
+   slash mixed, which is invalid, and the browser drops the whole declaration:
+   the marking silently disappears. Stylelint cannot see this, because it reads
+   the text before substitution. Measured in Chromium 142. */
 .rc-long-sentence {
-	background-color: rgba(var(--color-yellow-rgb), 0.14);
+	/* stylelint-disable-next-line color-function-alias-notation */
+	background-color: rgba(var(--color-yellow-rgb), 14%);
 	border-radius: var(--radius-s);
 }
 
 .rc-very-long-sentence {
-	background-color: rgba(var(--color-red-rgb), 0.12);
+	/* stylelint-disable-next-line color-function-alias-notation */
+	background-color: rgba(var(--color-red-rgb), 12%);
 }
 
 /* border-bottom i.p.v. text-decoration: Obsidians review flagt de

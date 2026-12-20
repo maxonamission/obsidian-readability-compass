@@ -4,11 +4,12 @@
  */
 
 import { stripMarkdown, StripOptions } from "./strip-markdown";
-import { extractWords, isLongWord } from "./words";
+import { extractWords, isLongWord, cjkWordRatio } from "./words";
 import { splitSentences, SentenceSpan } from "./sentences";
 import {
 	detectLanguage,
 	averageSyllablesPerWord,
+	abbreviationsFor,
 	DetectedLanguage,
 	LanguageCode,
 	LANGUAGE_BY_CODE,
@@ -96,9 +97,18 @@ export interface ReadabilityReport {
 	minWords: number;
 	/** Whether table text was part of this measurement. */
 	tablesIncluded: boolean;
+	/**
+	 * True when enough words contain CJK characters that LIX is not
+	 * meaningful (BC_E5_S2); all scores are then null and the UI shows a
+	 * warning instead of a number.
+	 */
+	cjk: boolean;
 }
 
 const DEFAULT_TOP_SENTENCES = 5;
+
+/** At or above this share of CJK words, LIX is suppressed as not meaningful. */
+const CJK_WORD_RATIO = 0.2;
 
 /**
  * Below this, a paragraph LIX is mostly noise (the note-level guard uses 40;
@@ -147,13 +157,18 @@ function paragraphBlocks(
 	return blocks;
 }
 
-function topParagraphs(clean: string, original: string, count: number): ParagraphSpan[] {
+function topParagraphs(
+	clean: string,
+	original: string,
+	count: number,
+	abbreviations?: ReadonlySet<string>,
+): ParagraphSpan[] {
 	const spans: ParagraphSpan[] = [];
 	for (const block of paragraphBlocks(clean, original)) {
 		const text = clean.slice(block.start, block.end);
 		const words = extractWords(text);
 		if (words.length < MIN_PARAGRAPH_WORDS) continue;
-		const sentences = splitSentences(text);
+		const sentences = splitSentences(text, abbreviations);
 		const lix = lixScore(
 			words.length,
 			sentences.length,
@@ -184,6 +199,7 @@ function sectionScores(
 	clean: string,
 	original: string,
 	options: AnalyzeOptions,
+	abbreviations?: ReadonlySet<string>,
 ): SectionScore[] {
 	interface Boundary {
 		heading: string;
@@ -226,7 +242,7 @@ function sectionScores(
 			words.length >= options.minWords
 				? lixScore(
 						words.length,
-						splitSentences(text).length,
+						splitSentences(text, abbreviations).length,
 						words.filter(isLongWord).length,
 					)
 				: null;
@@ -272,7 +288,14 @@ export function analyzeMarkdown(
 	};
 	const clean = stripMarkdown(markdown, strip);
 	const words = extractWords(clean);
-	const sentences = splitSentences(clean);
+
+	const language: DetectedLanguage =
+		options.language === "auto" ? detectLanguage(words) : options.language;
+	const abbreviations = abbreviationsFor(language);
+	const sentences = splitSentences(clean, abbreviations);
+	// LIX assumes space-separated words: with enough CJK words the score would
+	// be misleading, so it is suppressed and flagged instead (BC_E5_S2).
+	const cjk = cjkWordRatio(words) >= CJK_WORD_RATIO;
 
 	const wordCount = words.length;
 	const sentenceCount = sentences.length;
@@ -282,21 +305,19 @@ export function analyzeMarkdown(
 		.split(/\n\s*\n/)
 		.filter((block) => extractWords(block).length > 0).length;
 
-	const language: DetectedLanguage =
-		options.language === "auto" ? detectLanguage(words) : options.language;
-
-	const scorable = wordCount >= options.minWords;
+	const scorable = wordCount >= options.minWords && !cjk;
 	const lix = scorable ? lixScore(wordCount, sentenceCount, longWords) : null;
 
 	let flesch: FleschResult | null = null;
 	const definition =
 		language === "unknown" ? undefined : LANGUAGE_BY_CODE.get(language);
-	if (scorable && definition !== undefined) {
+	const fleschFormula = definition?.flesch;
+	if (scorable && definition !== undefined && fleschFormula !== undefined) {
 		const wps = wordCount / Math.max(1, sentenceCount);
 		const spw = averageSyllablesPerWord(words, definition.countSyllables);
-		const score = fleschScore(definition.flesch, wps, spw);
+		const score = fleschScore(fleschFormula, wps, spw);
 		flesch = {
-			name: definition.flesch.name,
+			name: fleschFormula.name,
 			score,
 			label: fleschLabel(score),
 		};
@@ -321,12 +342,13 @@ export function analyzeMarkdown(
 		cefr: lix === null ? null : cefrIndication(lix),
 		flesch,
 		readingMinutes: wordCount / Math.max(1, options.wordsPerMinute),
-		sections: sectionScores(clean, markdown, options),
+		sections: sectionScores(clean, markdown, options, abbreviations),
 		topSentences,
-		topParagraphs: topParagraphs(clean, markdown, topCount),
+		topParagraphs: topParagraphs(clean, markdown, topCount, abbreviations),
 		onTarget: lix === null ? null : lix <= options.targetMaxLix,
 		targetMaxLix: options.targetMaxLix,
 		minWords: options.minWords,
 		tablesIncluded: strip.includeTables === true,
+		cjk,
 	};
 }

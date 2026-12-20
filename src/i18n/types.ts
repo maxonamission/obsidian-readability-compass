@@ -37,6 +37,10 @@ export interface Strings {
 	panelEmpty: string;
 	/** Below the minimum word count there is no score, only this explanation. */
 	tooShortForScore: (minWords: number, found: number) => string;
+	/** Full-sentence CJK warning (panel, notice, callout). */
+	cjkNotMeaningful: string;
+	/** Short status-bar marker for CJK text. */
+	cjkStatus: string;
 	scoreLabelLix: string;
 	onTarget: (maxLix: number) => string;
 	aboveTarget: (maxLix: number) => string;

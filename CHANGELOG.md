@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.11.0]
+
+**Smarter sentence splitting, honest scores for CJK text, and a panel that speaks seven languages.**
+
+- **Abbreviations no longer break sentences.** "e.g.", "Dr.", "vs." and their Dutch,
+  German, French, Spanish, Portuguese, Italian, Russian, Turkish, Czech and Scandinavian
+  counterparts no longer split a sentence in two, so LIX and the longest-sentence list
+  are more accurate. Custom per-language abbreviation registers live in the language
+  registry.
+- **CJK text gets a warning instead of a misleading number.** LIX assumes
+  space-separated words, so for Chinese, Japanese and Korean text the plugin now shows
+  "LIX n/a (CJK)" in the status bar and an explanation in the panel, notice and inserted
+  report — the word and sentence counts still stand.
+- **Swedish, Danish and Norwegian are detected** and scored with LIX. There is no
+  published Flesch variant for these languages, so no invented coefficients: LIX only,
+  exactly as for unknown languages.
+- **The panel now speaks German, Spanish, French, Portuguese and Italian** next to
+  English and Dutch — hand-written catalogues, not machine translations. Russian, Turkish,
+  Czech and the Scandinavian languages keep the deliberate English fallback until a
+  translation is checked by a native speaker.
+- **Large notes stay responsive.** The live re-analysis debounce now scales with the
+  document size (400 ms up to 50k characters, up to 2 s at 750k), so typing in a very
+  large note never queues behind full re-analyses.
+
 ## [0.10.0]
 
 **The feedback now speaks the language you write in — starting with Dutch.**

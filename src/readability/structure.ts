@@ -18,7 +18,7 @@
 import { stripMarkdown } from "./strip-markdown";
 import { extractWords } from "./words";
 import { splitSentences } from "./sentences";
-import { DetectedLanguage, LANGUAGE_BY_CODE } from "./language";
+import { DetectedLanguage, LANGUAGE_BY_CODE, abbreviationsFor } from "./language";
 
 /** The three structurally-distinguishable Diátaxis clusters (tutorial and
  * how-to are both "procedural" — their difference is intent, not shape). */
@@ -217,8 +217,12 @@ function orderedRatio(body: BodyLine[]): number {
  * shared / smaller set). Pairs where either sentence has no content word are
  * skipped. null when fewer than one comparable pair remains.
  */
-function cohesion(clean: string, stopwords: ReadonlySet<string>): number | null {
-	const sets = splitSentences(clean)
+function cohesion(
+	clean: string,
+	stopwords: ReadonlySet<string>,
+	abbreviations?: ReadonlySet<string>,
+): number | null {
+	const sets = splitSentences(clean, abbreviations)
 		.map((sentence) => contentWords(sentence.text, stopwords))
 		.filter((set) => set.size > 0);
 	if (sets.length < 2) return null;
@@ -247,9 +251,10 @@ function contentWords(text: string, stopwords: ReadonlySet<string>): Set<string>
 function connectiveRatio(
 	clean: string,
 	connectives: ReadonlySet<string> | undefined,
+	abbreviations?: ReadonlySet<string>,
 ): number | null {
 	if (connectives === undefined || connectives.size === 0) return null;
-	const sentences = splitSentences(clean);
+	const sentences = splitSentences(clean, abbreviations);
 	if (sentences.length === 0) return null;
 	let hits = 0;
 	for (const sentence of sentences) {
@@ -310,6 +315,7 @@ export function analyzeStructure(
 			? undefined
 			: LANGUAGE_BY_CODE.get(options.language);
 	const stopwords = definition?.stopwords ?? new Set<string>();
+	const abbreviations = abbreviationsFor(options.language);
 	const list = listRatio(body);
 	const ordered = orderedRatio(body);
 	const shape = classifyCluster(list, ordered);
@@ -317,8 +323,8 @@ export function analyzeStructure(
 		headings: analyzeHeadings(body),
 		sections: analyzeSections(body),
 		listRatio: list,
-		cohesion: cohesion(clean, stopwords),
-		connectives: connectiveRatio(clean, definition?.connectives),
+		cohesion: cohesion(clean, stopwords, abbreviations),
+		connectives: connectiveRatio(clean, definition?.connectives, abbreviations),
 		shape,
 		diataxis: diataxisFit(options.declaredDiataxis, shape),
 	};

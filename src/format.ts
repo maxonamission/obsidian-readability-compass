@@ -95,7 +95,13 @@ export function formatStatusBarText(
 
 	const parts: string[] = [];
 	if (segments.lix) {
-		parts.push(report.lix === null ? "LIX –" : `LIX ${formatLixValue(report.lix)}`);
+		parts.push(
+			report.lix === null
+				? report.cjk
+					? t.cjkStatus
+					: "LIX –"
+				: `LIX ${formatLixValue(report.lix)}`,
+		);
 	}
 	if (segments.band && report.cefr !== null) {
 		parts.push(report.cefr);
@@ -128,7 +134,9 @@ export function formatNoticeText(
 ): string {
 	const lines: string[] = [title];
 	if (report.lix === null) {
-		lines.push(t.noticeTooShort(report.minWords, report.words));
+		lines.push(
+			report.cjk ? t.cjkNotMeaningful : t.noticeTooShort(report.minWords, report.words),
+		);
 	} else {
 		const suffix = targetSourceSuffix(targetInfo, t);
 		const target = report.onTarget
@@ -173,7 +181,9 @@ export function formatCalloutReport(
 ): string {
 	const lines: string[] = [`> [!info] ${t.calloutTitle(dateIso)}`];
 	if (report.lix === null) {
-		lines.push(`> ${t.noticeTooShort(report.minWords, report.words)}`);
+		lines.push(
+			`> ${report.cjk ? t.cjkNotMeaningful : t.noticeTooShort(report.minWords, report.words)}`,
+		);
 	} else {
 		const suffix = targetSourceSuffix(targetInfo, t);
 		const target = report.onTarget

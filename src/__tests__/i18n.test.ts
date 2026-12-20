@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+	DE,
 	EN,
+	ES,
+	FR,
+	IT,
 	matchUiLanguage,
+	PT,
 	resolvePanelStrings,
 	stringsFor,
 	UI_LANGUAGES,
@@ -67,7 +72,8 @@ describe("resolvePanelStrings", () => {
 	});
 
 	it("reads English when Obsidian runs in an untranslated language", () => {
-		expect(resolvePanelStrings("obsidian", "auto", "nl", "de")).toBe(EN);
+		expect(resolvePanelStrings("obsidian", "auto", "nl", "de")).toBe(DE);
+		expect(resolvePanelStrings("obsidian", "auto", "nl", "sv")).toBe(EN);
 		expect(resolvePanelStrings("obsidian", "auto", "nl", "zh-TW")).toBe(EN);
 		expect(resolvePanelStrings("obsidian", "auto", "nl", null)).toBe(EN);
 	});
@@ -78,18 +84,20 @@ describe("resolvePanelStrings", () => {
 
 	it("matches host locales directly", () => {
 		expect(matchUiLanguage("nl")).toBe("nl");
-		expect(matchUiLanguage("pt-BR")).toBe("unknown");
+		expect(matchUiLanguage("pt-BR")).toBe("pt");
+		expect(matchUiLanguage("sv-SE")).toBe("unknown");
 		expect(matchUiLanguage("")).toBe("unknown");
 		expect(matchUiLanguage(null)).toBe("unknown");
 	});
 
 	it("serves English for a language that has no translation yet", () => {
-		expect(stringsFor("de")).toBe(EN);
+		expect(stringsFor("de")).toBe(DE);
+		expect(stringsFor("ru")).toBe(EN);
 		expect(stringsFor("cs")).toBe(EN);
 	});
 
 	it("only advertises languages that are actually translated", () => {
-		expect(UI_LANGUAGES).toEqual(["en", "nl"]);
+		expect(UI_LANGUAGES).toEqual(["en", "nl", "de", "es", "fr", "pt", "it"]);
 		// Every advertised language must have its own catalogue — an entry that
 		// silently resolved to the English fallback would be a half-translated UI.
 		for (const code of UI_LANGUAGES.filter((c) => c !== "en")) {
@@ -102,6 +110,11 @@ describe("catalogue completeness", () => {
 	const catalogues: [string, Strings][] = [
 		["en", EN],
 		["nl", NL],
+		["de", DE],
+		["es", ES],
+		["fr", FR],
+		["pt", PT],
+		["it", IT],
 	];
 
 	it.each(catalogues)("%s has exactly the reference keys", (_name, catalogue) => {

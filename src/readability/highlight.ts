@@ -38,9 +38,10 @@ export function longSentenceRanges(
 	markdown: string,
 	thresholdWords: number,
 	strip: StripOptions = {},
+	abbreviations?: ReadonlySet<string>,
 ): HighlightRange[] {
 	const veryLong = verySentenceThreshold(thresholdWords);
-	return splitSentences(stripMarkdown(markdown, strip))
+	return splitSentences(stripMarkdown(markdown, strip), abbreviations)
 		.filter((sentence) => sentence.words > thresholdWords)
 		.map((sentence) => ({
 			start: sentence.start,

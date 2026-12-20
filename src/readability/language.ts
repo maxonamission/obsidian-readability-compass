@@ -14,7 +14,8 @@
  */
 
 export type LanguageCode =
-	| "nl" | "en" | "de" | "es" | "fr" | "pt" | "it" | "ru" | "tr" | "cs";
+	| "nl" | "en" | "de" | "es" | "fr" | "pt" | "it" | "ru" | "tr" | "cs"
+	| "sv" | "da" | "nb";
 export type DetectedLanguage = LanguageCode | "unknown";
 
 /** Linear Flesch-family formula: base − perWps·(words/sentence) − perSpw·(syllables/word). */
@@ -33,7 +34,13 @@ export interface LanguageDefinition {
 	/** Distinctive function words used for auto-detection. */
 	stopwords: ReadonlySet<string>;
 	countSyllables: (word: string) => number;
-	flesch: FleschFormula;
+	/**
+	 * The published Flesch variant for this language. Optional since
+	 * BC_E6_S1: languages without a published adaptation (sv, da, nb) omit
+	 * it and report LIX only — inventing coefficients would break the
+	 * "one published, inspectable formula" principle.
+	 */
+	flesch?: FleschFormula;
 	/**
 	 * Single-word discourse connectives, for the experimental connective-density
 	 * signal (BC_E1_S23). Optional and only populated where a list exists;
@@ -41,6 +48,14 @@ export interface LanguageDefinition {
 	 * "in contrast") are out of scope for the single-token match.
 	 */
 	connectives?: ReadonlySet<string>;
+	/**
+	 * Common abbreviations whose final period does not end a sentence
+	 * (BC_E5_S1): lowercase, internal dots kept, no trailing dot ("e.g",
+	 * "b.v", "dr"). `splitSentences` matches the token before a `.` against
+	 * this set (trailing dot stripped). Optional; absent → every `.` is a
+	 * sentence boundary.
+	 */
+	abbreviations?: ReadonlySet<string>;
 }
 
 interface VowelCounterOptions {
@@ -108,6 +123,11 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"zodat", "doordat", "waardoor", "kortom", "bijvoorbeeld", "aangezien",
 			"tevens", "eveneens", "weliswaar",
 		]),
+		abbreviations: new Set([
+			"b.v", "bv", "o.a", "oa", "a.s", "e.k", "enz", "dr", "mr", "prof",
+			"vs", "ca", "nr", "blz", "t.a.v", "m.a.w", "t.o.v", "o.i.d", "z.g",
+			"nl", "etc", "e.g", "i.e",
+		]),
 	},
 	{
 		code: "en",
@@ -128,6 +148,11 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"specifically", "indeed", "likewise", "subsequently", "ultimately",
 			"regardless",
 		]),
+		abbreviations: new Set([
+			"e.g", "i.e", "etc", "vs", "dr", "mr", "mrs", "ms", "prof", "jr",
+			"sr", "st", "no", "fig", "approx", "a.m", "p.m", "u.s", "u.k",
+			"dept", "univ", "inc", "ltd", "co",
+		]),
 	},
 	{
 		code: "de",
@@ -146,6 +171,11 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"trotzdem", "während", "nämlich", "folglich", "somit", "dadurch",
 			"sodass", "beispielsweise", "zunächst", "anschließend", "schließlich",
 			"einerseits", "andererseits", "hingegen", "gleichwohl",
+		]),
+		abbreviations: new Set([
+			"z.b", "zb", "bzw", "u.a", "d.h", "ggf", "evtl", "dr", "prof",
+			"ca", "nr", "s", "art", "abs", "jhr", "u.s.w", "usw", "ggf",
+			"inkl", "z.t", "etc", "e.g", "i.e",
 		]),
 	},
 	{
@@ -170,6 +200,10 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"consecuentemente", "respectivamente", "adicionalmente",
 			"concretamente",
 		]),
+		abbreviations: new Set([
+			"p.ej", "ej", "etc", "dr", "dra", "sra", "sr", "ud", "uds",
+			"núm", "num", "pág", "pag", "ca", "aprox", "s.a", "a.m", "p.m",
+		]),
 	},
 	{
 		code: "fr",
@@ -193,6 +227,10 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"précisément", "inversement", "parallèlement", "bref",
 			"premièrement", "deuxièmement",
 		]),
+		abbreviations: new Set([
+			"p.ex", "ex", "etc", "dr", "m", "mme", "mlle", "prof", "av",
+			"bd", "ca", "n.b", "nb", "fig", "a.m", "p.m", "s.a",
+		]),
 	},
 	{
 		code: "pt",
@@ -215,6 +253,10 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"inclusive", "consequentemente", "posteriormente", "anteriormente",
 			"especificamente", "efetivamente",
 		]),
+		abbreviations: new Set([
+			"p.ex", "ex", "etc", "dr", "dra", "sra", "sr", "nº", "no",
+			"pág", "pag", "ca", "a.m", "p.m", "s.a",
+		]),
 	},
 	{
 		code: "it",
@@ -236,6 +278,10 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"perché", "sebbene", "benché", "nonostante", "ossia", "cioè",
 			"infine", "successivamente", "precedentemente", "effettivamente",
 			"altresì", "peraltro", "ugualmente",
+		]),
+		abbreviations: new Set([
+			"ecc", "dr", "dott", "sig", "sig.ra", "pag", "p", "ca", "es",
+			"n.b", "nb", "fig", "a.m", "p.m",
 		]),
 	},
 	{
@@ -262,6 +308,10 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"впоследствии", "соответственно", "наоборот", "вдобавок", "притом",
 			"ибо",
 		]),
+		abbreviations: new Set([
+			"т.д", "т.е", "т.к", "т.п", "др", "напр", "г", "н.э", "например",
+			"т.н",
+		]),
 	},
 	{
 		code: "tr",
@@ -287,6 +337,10 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"üstelik", "oysa", "halbuki", "örneğin", "yani", "zira", "dahası",
 			"ardından", "sonuçta", "nihayet", "hatta", "nitekim", "keza",
 			"öncelikle", "sonrasında", "böylelikle", "öyleyse",
+		]),
+		abbreviations: new Set([
+			"vb", "ör", "s", "sf", "no", "dr", "prof", "doç", "y.doç",
+			"mm", "cm", "kg", "hz",
 		]),
 	},
 	{
@@ -317,6 +371,85 @@ export const LANGUAGES: readonly LanguageDefinition[] = [
 			"navíc", "dále", "rovněž", "také", "totiž", "například", "následně",
 			"nakonec", "naopak", "ostatně", "přitom", "nicméně", "respektive",
 			"konkrétně",
+		]),
+		abbreviations: new Set([
+			"např", "tj", "atd", "tzv", "č", "s", "str", "cca", "dr", "ing",
+			"a.m", "p.m",
+		]),
+	},
+	{
+		code: "sv",
+		label: "Swedish",
+		stopwords: new Set([
+			"och", "att", "det", "som", "en", "på", "är", "av", "för", "med",
+			"inte", "den", "har", "om", "vi", "kan", "från", "men", "också",
+			"också",
+		]),
+		// Swedish vowel groups; å/ä/ö start their own group.
+		countSyllables: makeVowelGroupCounter({
+			vowels: "aeiouy",
+			marked: "åäöé",
+		}),
+		// No published Flesch adaptation for Swedish — LIX only (BC_E6_S1).
+		connectives: new Set([
+			"därför", "men", "eftersom", "dock", "dessutom", "så", "då",
+			"alltså", "nämligen", "medan", "trots", "däremot", "ändå",
+			"samtidigt", "följaktligen", "exempelvis", "därigenom", "liksom",
+			"återigen", "sammanfattningsvis",
+		]),
+		abbreviations: new Set([
+			"m.m", "mm", "t.ex", "tex", "dr", "prof", "ca", "nr", "s", "sid",
+			"ev", "dvs", "osv", "inkl", "t.o.m", "f.d", "s.k", "bl.a",
+		]),
+	},
+	{
+		code: "da",
+		label: "Danish",
+		stopwords: new Set([
+			"og", "at", "det", "som", "en", "på", "er", "af", "for", "med",
+			"ikke", "den", "har", "om", "vi", "kan", "fra", "men", "også",
+			"eller",
+		]),
+		// Danish vowel groups; æ/ø/å start their own group.
+		countSyllables: makeVowelGroupCounter({
+			vowels: "aeiouy",
+			marked: "æøå",
+		}),
+		// No published Flesch adaptation for Danish — LIX only (BC_E6_S1).
+		connectives: new Set([
+			"derfor", "men", "fordi", "så", "altså", "dock", "desuden",
+			"derudover", "mens", "trods", "nemlig", "derimot", "alligevel",
+			"samtidig", "følgelig", "eksempelvis", "ligeledes", "omvendt",
+			"ligeledes", "tilsvarende", "alternativt", "konkret",
+		]),
+		abbreviations: new Set([
+			"m.m", "mm", "f.eks", "fx", "dr", "prof", "ca", "nr", "s", "side",
+			"evt", "dvs", "osv", "bl.a", "t.o.m",
+		]),
+	},
+	{
+		code: "nb",
+		label: "Norwegian",
+		stopwords: new Set([
+			"og", "at", "det", "som", "en", "på", "er", "av", "for", "med",
+			"ikke", "den", "har", "om", "vi", "kan", "fra", "men", "også",
+			"eller",
+		]),
+		// Norwegian vowel groups; æ/ø/å start their own group.
+		countSyllables: makeVowelGroupCounter({
+			vowels: "aeiouy",
+			marked: "æøå",
+		}),
+		// No published Flesch adaptation for Norwegian — LIX only (BC_E6_S1).
+		connectives: new Set([
+			"derfor", "men", "fordi", "så", "altså", "likevel", "derimot",
+			"mens", "nemlig", "samtidig", "følgelig", "eksempelvis",
+			"tilsvarende", "alternativt", "konkret", "i", "tvert", "imot",
+			"videre", "deretter", "oppsummert",
+		]),
+		abbreviations: new Set([
+			"m.m", "mm", "f.eks", "eks", "dr", "prof", "ca", "nr", "s",
+			"side", "evt", "dvs", "osv", "bl.a",
 		]),
 	},
 ];
@@ -355,6 +488,13 @@ export function detectLanguage(words: readonly string[]): DetectedLanguage {
 	}
 	if (best === null || bestHits < MIN_HITS || contested) return "unknown";
 	return best;
+}
+
+/** The abbreviation list for a detected language, or undefined when unknown/absent. */
+export function abbreviationsFor(
+	language: DetectedLanguage,
+): ReadonlySet<string> | undefined {
+	return language === "unknown" ? undefined : LANGUAGE_BY_CODE.get(language)?.abbreviations;
 }
 
 export function averageSyllablesPerWord(

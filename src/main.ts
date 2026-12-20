@@ -40,6 +40,7 @@ import {
 	ReadabilityCompassSettingTab,
 } from "./settings";
 import { ReadabilityPanelView, VIEW_TYPE_READABILITY } from "./panel";
+import { refreshDelayMs } from "./refresh-delay";
 
 /** A sentence in a multi-note report, tied to the note it lives in. */
 export interface MultiSentence {
@@ -76,6 +77,8 @@ export default class ReadabilityCompassPlugin extends Plugin {
 	private editorExtensions: Extension[] = [];
 	/** When set, the panel shows this explorer selection instead of the active note. */
 	multiReport: MultiFileReport | null = null;
+	/** Pending live-refresh timer (adaptive debounce, BC_E6_S3). */
+	private refreshTimer: number | null = null;
 	/** Whether the current multi report came from auto-follow (vs the context menu). */
 	private multiAuto = false;
 
@@ -136,7 +139,14 @@ export default class ReadabilityCompassPlugin extends Plugin {
 			}
 		});
 
-		const refreshSoon = debounce(() => void this.editedRefresh(), 400, true);
+		// Adaptive debounce: the delay grows with the document size, so live
+		// analysis never queues up behind typing on very large notes
+		// (BC_E6_S3). Short notes keep the familiar 400 ms.
+		const scheduleRefresh = (): void => {
+			const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+			const delay = refreshDelayMs(view?.editor.getValue().length ?? 0);
+			this.refreshSoon(delay);
+		};
 		const refreshStatusSoon = debounce(() => this.refreshStatusBar(), 200, true);
 		this.registerEvent(
 			this.app.workspace.on("active-leaf-change", (leaf) => {
@@ -149,10 +159,10 @@ export default class ReadabilityCompassPlugin extends Plugin {
 				this.refreshUi();
 			}),
 		);
-		this.registerEvent(this.app.workspace.on("editor-change", refreshSoon));
+		this.registerEvent(this.app.workspace.on("editor-change", scheduleRefresh));
 		// Front matter and tags feed the target profile; the metadata cache
 		// updates shortly after the editor, so refresh again when it lands.
-		this.registerEvent(this.app.metadataCache.on("changed", refreshSoon));
+		this.registerEvent(this.app.metadataCache.on("changed", scheduleRefresh));
 		this.registerDomEvent(document, "selectionchange", refreshStatusSoon);
 
 		// Bases properties auto-update (BC_E2_S4): only notes that already
@@ -178,6 +188,10 @@ export default class ReadabilityCompassPlugin extends Plugin {
 				flushProperties();
 			}),
 		);
+
+		this.register(() => {
+			if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
+		});
 
 		this.app.workspace.onLayoutReady(() => this.refreshUi());
 	}
@@ -222,6 +236,15 @@ export default class ReadabilityCompassPlugin extends Plugin {
 			this.editorExtensions.push(longSentenceExtension(this));
 		}
 		this.app.workspace.updateOptions();
+	}
+
+	/** Debounced live refresh; the wait is recomputed per keystroke (BC_E6_S3). */
+	private refreshSoon(waitMs: number): void {
+		if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
+		this.refreshTimer = window.setTimeout(() => {
+			this.refreshTimer = null;
+			void this.editedRefresh();
+		}, waitMs);
 	}
 
 	// --- Analysis -----------------------------------------------------------

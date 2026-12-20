@@ -31,6 +31,9 @@ export const NL: Strings = {
 		"Geen actieve notitie. Open een Markdown-notitie om de leesbaarheid te zien.",
 	tooShortForScore: (minWords, found) =>
 		`Voeg meer tekst toe voor een stabiele score (minimaal ${minWords} woorden; nu ${found}).`,
+	cjkNotMeaningful:
+		"CJK-tekst: LIX gaat uit van spatie-gescheiden woorden en is hier niet zinvol — geen score.",
+	cjkStatus: "LIX n.v.t. (CJK)",
 	scoreLabelLix: "LIX",
 	onTarget: (maxLix) => `✓ op doel (max ${maxLix})`,
 	aboveTarget: (maxLix) => `▲ boven doel (max ${maxLix})`,

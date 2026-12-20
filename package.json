@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-readability-compass",
-	"version": "0.10.0",
+	"version": "0.11.0",
 	"description": "Readability Compass for Obsidian — know the reading level of your notes: language-independent LIX score with CEFR-style target bands, always-on status bar indicators, a detail panel and commands.",
 	"main": "main.js",
 	"scripts": {
@@ -8,7 +8,9 @@
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"lint": "eslint src/"
+		"lint:js": "eslint src/",
+		"lint:css": "stylelint styles.css --max-warnings 0",
+		"lint": "npm run lint:js && npm run lint:css"
 	},
 	"keywords": [
 		"obsidian",
@@ -27,12 +29,17 @@
 		"eslint": "^10.6.0",
 		"eslint-plugin-obsidianmd": "^0.4.1",
 		"obsidian": "~1.13.1",
+		"stylelint": "^17.15.0",
+		"stylelint-config-obsidianmd": "^0.1.0",
 		"tslib": "2.8.1",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.63.0",
 		"vitest": "^4.1.11"
 	},
 	"overrides": {
-		"brace-expansion": "^5.0.9"
+		"brace-expansion": "^5.0.9",
+		"cross-spawn": "^7.1.2",
+		"source-map-js": "^1.2.4",
+		"vite": "^8.4.4"
 	}
 }
